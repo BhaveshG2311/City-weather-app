@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Weather Explorer</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+     crossorigin=""/>
+  
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Background Decorative Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="app-container">
+    <!-- Header with Search -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <i data-lucide="globe"></i>
+        </div>
+        <div class="brand-text">
+          <h1>CITY WEATHER</h1>
+          <span>EXPLORER</span>
+        </div>
+      </div>
+
+      <div class="search-container">
+        <div class="search-box">
+          <i data-lucide="search" class="search-icon"></i>
+          <input type="text" id="city-search" placeholder="Search a city (e.g. Paris, Tokyo, Cairo)..." autocomplete="off">
+          <button id="clear-search" class="hidden">
+            <i data-lucide="x"></i>
+          </button>
+          <button id="search-btn" class="search-btn">
+            <span>Explore</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+        <!-- Autocomplete Suggestions -->
+        <div id="suggestions-dropdown" class="suggestions-box hidden"></div>
+      </div>
+
+      <div class="popular-cities">
+        <button class="popular-btn" data-city="Tokyo">Tokyo</button>
+        <button class="popular-btn" data-city="Paris">Paris</button>
+        <button class="popular-btn" data-city="New York">New York</button>
+        <button class="popular-btn" data-city="London">London</button>
+        <button class="popular-btn" data-city="Sydney">Sydney</button>
+        <button id="random-btn" class="popular-btn random-btn" title="Explore a random city">
+          <i data-lucide="dices"></i> Random
+        </button>
+      </div>
+    </header>
+
+    <!-- Welcome / Empty State Screen -->
+    <main id="welcome-state" class="welcome-screen">
+      <div class="welcome-content">
+        <div class="welcome-illustration">
+          <i data-lucide="compass" class="compass-pulse"></i>
+        </div>
+        <h2>Discover the World's Cities</h2>
+        <p>Type any city name above to reveal live weather forecasts, timezone calculations, local geography, demographic metrics, detailed history, and an interactive map.</p>
+        <div class="quick-cards">
+          <div class="q-card">
+            <i data-lucide="cloud-sun"></i>
+            <h3>Live Weather</h3>
+            <p>Accurate meteorological metrics and forecasts.</p>
+          </div>
+          <div class="q-card">
+            <i data-lucide="clock"></i>
+            <h3>Local Time</h3>
+            <p>Correct timezone offset and standard clock.</p>
+          </div>
+          <div class="q-card">
+            <i data-lucide="map-pin"></i>
+            <h3>GIS Details</h3>
+            <p>Elevation, geographic location, and demographic figures.</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Loading Skeleton State -->
+    <main id="loading-state" class="dashboard-grid hidden">
+      <div class="hero-card skeleton-card" style="grid-column: span 12; height: 320px;"></div>
+      <div class="weather-card skeleton-card" style="grid-column: span 8; height: 350px;"></div>
+      <div class="stats-card skeleton-card" style="grid-column: span 4; height: 350px;"></div>
+      <div class="desc-card skeleton-card" style="grid-column: span 7; height: 400px;"></div>
+      <div class="map-card skeleton-card" style="grid-column: span 5; height: 400px;"></div>
+    </main>
+
+    <!-- Dashboard Content Screen -->
+    <main id="dashboard-content" class="dashboard-grid hidden">
+      <!-- Hero Header Card -->
+      <section class="card hero-section" id="city-hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <div class="hero-primary">
+            <div class="city-location">
+              <span id="country-badge" class="country-badge">GB</span>
+              <span id="region-text" class="region-text">England, United Kingdom</span>
+            </div>
+            <h2 id="city-title" class="city-title">London</h2>
+            <p id="city-coords" class="city-coords"><i data-lucide="map-pin"></i> 51.5085° N, 0.1257° W</p>
+          </div>
+          
+          <div class="hero-secondary">
+            <div class="time-card">
+              <div class="time-header">
+                <i data-lucide="clock"></i>
+                <span>LOCAL TIME</span>
+              </div>
+              <h3 id="local-time">12:34 PM</h3>
+              <p id="local-date">Thursday, June 18</p>
+              <div class="timezone-badge" id="timezone-text">Europe/London</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Weather Section -->
+      <section class="card weather-section">
+        <div class="section-title">
+          <i data-lucide="cloud-sun"></i>
+          <h2>Meteorological Hub</h2>
+        </div>
+        
+        <div class="weather-current-container">
+          <div class="weather-main-info">
+            <div class="weather-temp-group">
+              <span id="current-temp" class="current-temp">18°C</span>
+              <div class="weather-condition-wrapper">
+                <span id="weather-desc" class="weather-desc">Partly Cloudy</span>
+                <span class="feels-like">Feels like <strong id="feels-like-temp">17°C</strong></span>
+              </div>
+            </div>
+            <div id="weather-icon-large" class="weather-icon-large">
+              <i data-lucide="cloud-sun" style="width: 64px; height: 64px;"></i>
+            </div>
+          </div>
+
+          <div class="weather-stats-grid">
+            <div class="w-stat">
+              <div class="w-stat-icon"><i data-lucide="droplets"></i></div>
+              <div class="w-stat-details">
+                <span class="w-label">Humidity</span>
+                <span id="weather-humidity" class="w-value">64%</span>
+              </div>
+            </div>
+            <div class="w-stat">
+              <div class="w-stat-icon"><i data-lucide="wind"></i></div>
+              <div class="w-stat-details">
+                <span class="w-label">Wind Speed</span>
+                <span id="weather-wind" class="w-value">12 km/h</span>
+              </div>
+            </div>
+            <div class="w-stat">
+              <div class="w-stat-icon"><i data-lucide="sun"></i></div>
+              <div class="w-stat-details">
+                <span class="w-label">Sunrise</span>
+                <span id="weather-sunrise" class="w-value">04:43 AM</span>
+              </div>
+            </div>
+            <div class="w-stat">
+              <div class="w-stat-icon"><i data-lucide="sunset"></i></div>
+              <div class="w-stat-details">
+                <span class="w-label">Sunset</span>
+                <span id="weather-sunset" class="w-value">09:21 PM</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="forecast-container">
+          <h3>5-Day Outlook</h3>
+          <div id="forecast-grid" class="forecast-grid">
+            <!-- Dynamic Forecast Items -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Key Stats Section -->
+      <section class="card stats-section">
+        <div class="section-title">
+          <i data-lucide="bar-chart-3"></i>
+          <h2>Geographic & Demographics</h2>
+        </div>
+        
+        <div class="stats-list-grid">
+          <div class="stat-item">
+            <div class="stat-icon-wrapper population-icon">
+              <i data-lucide="users"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Estimated Population</span>
+              <span id="stat-population" class="stat-value">8,908,081</span>
+              <span class="stat-subtext">Source: Open-Meteo DB</span>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-icon-wrapper elevation-icon">
+              <i data-lucide="mountain"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Elevation</span>
+              <span id="stat-elevation" class="stat-value">25 m</span>
+              <span class="stat-subtext">Above mean sea level</span>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-icon-wrapper region-icon">
+              <i data-lucide="globe-2"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Country / Territory</span>
+              <span id="stat-country" class="stat-value">United Kingdom</span>
+              <span id="stat-country-code" class="stat-subtext">United Kingdom (GB)</span>
+            </div>
+          </div>
+
+          <div class="stat-item">
+            <div class="stat-icon-wrapper timezones-icon">
+              <i data-lucide="hourglass"></i>
+            </div>
+            <div class="stat-info">
+              <span class="stat-label">Coordinate Center</span>
+              <span id="stat-coordinates" class="stat-value">51.5085, -0.1257</span>
+              <span class="stat-subtext">Decimal Degrees</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Wiki Description Section -->
+      <section class="card desc-section">
+        <div class="section-title">
+          <i data-lucide="book-open"></i>
+          <h2>Encyclopedic Summary</h2>
+        </div>
+        <div class="desc-content">
+          <p id="wiki-text" class="wiki-text">
+            London is the capital and largest city of England and the United Kingdom...
+          </p>
+          <div class="wiki-meta">
+            <a id="wiki-link" href="#" target="_blank" class="wiki-btn">
+              <span>Read Full Article on Wikipedia</span>
+              <i data-lucide="external-link"></i>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Map Section -->
+      <section class="card map-section">
+        <div class="section-title">
+          <i data-lucide="map"></i>
+          <h2>GIS Mapping</h2>
+        </div>
+        <div class="map-wrapper">
+          <div id="city-map"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Error State Screen -->
+    <main id="error-state" class="error-screen hidden">
+      <div class="error-content">
+        <div class="error-illustration">
+          <i data-lucide="alert-triangle"></i>
+        </div>
+        <h2 id="error-title">City Not Found</h2>
+        <p id="error-desc">We couldn't retrieve information for this city. Please verify the spelling or search for another location.</p>
+        <button id="error-back-btn" class="popular-btn">
+          <i data-lucide="corner-up-left"></i> Return Home
+        </button>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>City Weather Explorer &copy; 2026. Built with Open-Meteo, Leaflet, and MediaWiki APIs.</p>
+    </footer>
+  </div>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+     crossorigin=""></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Custom Application Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
