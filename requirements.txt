@@ -1,0 +1,8 @@
+Java Development Kit (JDK)
+Android SDK
+Android SDK Build Tools
+Android SDK Platform Tools
+Gradle Wrapper
+Android Gradle Plugin
+Kotlin
+Internet Connection
